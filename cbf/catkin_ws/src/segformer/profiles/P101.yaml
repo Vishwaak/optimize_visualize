@@ -1,0 +1,22 @@
+meta:
+  participant_id: P101
+  notes: Testing10-20-26
+  model: nvidia/segformer-b2-finetuned-ade-512-512
+  created: 2026-10-20 19:59
+  updated: 2026-10-20 19:59
+mode: color
+palette: custom
+overlay_strength: 0.72
+background_dim: 0.63
+icon_size: 8
+outline_thickness: 4
+hatch_spacing: 15
+hatch_width: 5
+show_icons: false
+show_legend: false
+smoothing: true
+custom_colors:
+  floor: '#009E73'
+  obstacle: '#E69F00'
+  person: '#56B4E9'
+  goal: '#0072B2'

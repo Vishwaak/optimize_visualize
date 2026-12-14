@@ -1,0 +1,33 @@
+<launch>
+  <!-- BLUETOOTH version of bringup.launch.
+       One node (speech + haptics) owns the controller, because only ONE program may talk to it.
+       revSpeakerEnable.py is NOT needed: the Bluetooth sender switches the speaker on itself.
+       Start the Qwen server (port 9931) separately, like before. -->
+  <arg name="participant_id" default="P01"/>
+  <arg name="haptic_mode" default="bpsdf"/>     <!-- bpsdf | cbf | proximity | proximity_single | off -->
+  <arg name="haptic_gain" default="0.5"/>       <!-- vibration strength over Bluetooth, 0..1 -->
+  <arg name="voice_volume" default="1.0"/>
+  <!-- python of the Pocket TTS virtual environment -->
+  <arg name="venv_python" default="$(env HOME)/venvs/robot-tts/bin/python3"/>
+
+  <node pkg="joy" type="joy_node" name="joy_node" output="screen">
+    <param name="dev" value="/dev/input/js0"/>
+    <param name="deadzone" value="0.05"/>
+  </node>
+
+  <node pkg="improved_cbf" type="joy_repacker.py" name="joy_repacker" output="screen"/>
+
+  <!-- Speech (L2 -> camera -> Qwen -> voice) + obstacle vibration, both over Bluetooth -->
+  <node pkg="improved_cbf" type="robot_vision_speakerv1.4.py" name="haptic_audio_node" output="screen"
+        launch-prefix="$(arg venv_python)">
+    <param name="audio_device" value="controller_bt"/>
+    <param name="volume" value="$(arg voice_volume)"/>
+
+    <param name="haptics" value="true"  unless="$(eval arg('haptic_mode') == 'off')"/>
+    <param name="haptics" value="false" if="$(eval arg('haptic_mode') == 'off')"/>
+    <param name="source" value="$(arg haptic_mode)" unless="$(eval arg('haptic_mode') == 'off')"/>
+    <param name="calibration_file" value="haptic_calibration.json"/>
+    <param name="participant_id" value="$(arg participant_id)"/>
+    <param name="bt_haptic_gain" value="$(arg haptic_gain)"/>
+  </node>
+</launch>

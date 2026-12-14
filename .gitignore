@@ -1,0 +1,17 @@
+__pycache__/
+*.pyc
+experiment_logs/
+**/data/
+haptic_calibration.json
+*.bag
+*.pt
+*.pth
+*.onnx
+*.gguf
+*.safetensors
+*.ckpt
+pytorch_model.bin
+tf_model.h5
+*.png
+*.jpg
+*.jpeg
