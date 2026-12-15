@@ -15,3 +15,4 @@ tf_model.h5
 *.png
 *.jpg
 *.jpeg
+!PIDNet/data/
