@@ -8,7 +8,8 @@
 #
 #   Options:  --dry-run   only print what would be started (nothing runs, no checks)
 #             -y|--yes    do not wait for Enter before starting
-#   The second argument is the participant id (default P01). It selects the haptic calibration.
+#   The second argument is the participant id (default P01). It selects the haptic calibration
+#   and the visual (PIDnet) calibration profile  <PIDNET_DIR>/profiles/<id>.yaml  (experiments 2 and 3).
 #   Stop everything with Ctrl-C. Logs are written to ~/experiment_logs/<date>_exp<N>_<id>/
 #
 # BEFORE THE FIRST USE fill in the line marked  <<< FILL IN  below (how the Qwen server is started).
@@ -64,6 +65,7 @@ USE_PIDNET=0; USE_HAPTICS=0; USE_SPEECH=0
 case "$EXP" in 1) NAME="CBF only";; 2) NAME="CBF + visual (PIDnet)";; 3) NAME="CBF + visual (PIDnet) + haptics + speech";; esac
 
 RUN_DIR="$HOME/experiment_logs/$(date +%Y%m%d_%H%M%S)_exp${EXP}_${PARTICIPANT}"
+PROFILE="$PIDNET_DIR/profiles/$PARTICIPANT.yaml"   # visual calibration of this participant (segformer_cali_v5_PIDNET.py)
 PIDS=(); NAMES=(); CRIT=()
 
 # ------------------------------------------------------------------ ROS environment -------------
@@ -149,6 +151,15 @@ if [ "$DRY" -eq 0 ]; then
 
   if [ "$USE_PIDNET" -eq 1 ]; then
     [ -f "$PIDNET_DIR/segformer_B2_V5PIDNET.py" ] || { warn "PIDnet script not found in $PIDNET_DIR"; ERR=1; }
+    if [ -f "$PROFILE" ]; then
+      echo "  visual calibration: $PROFILE"
+    else
+      warn "no visual calibration for ID '$PARTICIPANT' ($PROFILE not found). PIDnet would use DEFAULT colors."
+      if [ "$YES" -eq 0 ]; then
+        read -r -p "  Continue anyway with default visual settings? [y/N] " ans
+        case "$ans" in y|Y) ;; *) die "cancelled: calibrate first:  cd \"$PIDNET_DIR\" && python3 segformer_cali_v5_PIDNET.py --id $PARTICIPANT";; esac
+      fi
+    fi
   fi
   if [ "$USE_SPEECH" -eq 1 ]; then
     [ -f "$SPEECH_DIR/$SPEECH_FILE" ] || { warn "$SPEECH_FILE not found in $SPEECH_DIR"; ERR=1; }
@@ -175,6 +186,7 @@ if [ "$DRY" -eq 0 ]; then
     echo "experiment: $EXP ($NAME)"; echo "participant: $PARTICIPANT"; echo "started: $(date -Is)"
     echo "ROS_MASTER_URI: ${ROS_MASTER_URI:-}"; echo "cbf_type: $CBF_TYPE  barrier_mode: $BARRIER_MODE"
     [ "$USE_HAPTICS" -eq 1 ] && echo "haptic_mode: $HAPTIC_MODE"
+    [ "$USE_PIDNET" -eq 1 ] && echo "visual profile: $PROFILE"
   } > "$RUN_DIR/info.txt"
   trap 'cleanup; exit 130' INT TERM
   trap cleanup EXIT
@@ -202,7 +214,7 @@ fi
 
 # 3) visual: PIDnet
 if [ "$USE_PIDNET" -eq 1 ]; then
-  start_bg pidnet 0 "$PIDNET_CMD"
+  start_bg pidnet 0 "$PIDNET_CMD _profile_path:=\"$PROFILE\""
 fi
 
 # 4) speech: Qwen server + speech node
